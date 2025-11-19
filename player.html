@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NPL Proxy HLS Player</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.4.0"></script>
+  <style>
+    body { background: #000; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+    video { width: 80%; max-width: 1000px; border: 2px solid #fff; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <video id="video" controls autoplay></video>
+
+  <script>
+    // ---- CONFIGURE ----
+    const proxyUrl = "https://npl-new-proxy.vercel.app/api/proxy";
+    const token = "YOUR_SECRET_HERE";      // Replace with your Vercel SECRET_TOKEN
+    const m3u8Url = "YOUR_M3U8_URL_HERE";  // Replace with the original m3u8 URL
+
+    const finalUrl = `${proxyUrl}?url=${encodeURIComponent(m3u8Url)}`;
+
+    const video = document.getElementById('video');
+
+    if (Hls.isSupported()) {
+      const hls = new Hls({
+        xhrSetup: function(xhr, url) {
+          // Add your token header for every request (playlist + segments)
+          xhr.setRequestHeader('x-proxy-token', token);
+        }
+      });
+      hls.loadSource(finalUrl);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, function() {
+        video.play();
+      });
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      // For Safari
+      video.src = finalUrl;
+      video.addEventListener('loadedmetadata', function() {
+        video.play();
+      });
+    } else {
+      alert("HLS not supported in this browser");
+    }
+  </script>
+</body>
+</html>
